@@ -5,7 +5,7 @@ import {
   reorderQueue,
   setQueueEntryPaused,
 } from "../../lib/queue.ts";
-import { DEMO_MODE } from "../../lib/demo.ts";
+import { DEMO_MODE, getDemoQueue, mutateDemoQueue } from "../../lib/demo.ts";
 
 const json = (body: object, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -13,13 +13,26 @@ const json = (body: object, status = 200) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-export const GET: APIRoute = async () => json({ queue: DEMO_MODE ? [] : await getQueue() });
+export const GET: APIRoute = async () => json({ queue: DEMO_MODE ? getDemoQueue() : await getQueue() });
 
 export const POST: APIRoute = async ({ request }) => {
-  if (DEMO_MODE) return json({ error: "Queue actions are disabled in demo mode." }, 403);
   try {
     const body = await request.json();
     if (!body || typeof body !== "object") return json({ error: "Invalid request body." }, 400);
+
+    if (DEMO_MODE) {
+      if (body.action === "reorder") {
+        if (!Array.isArray(body.ids) || !body.ids.every((id: unknown) => typeof id === "string")) {
+          return json({ error: "ids must be an array of queue entry IDs." }, 400);
+        }
+        mutateDemoQueue(body.action, undefined, body.ids);
+      } else if (["pause", "resume", "cancel"].includes(body.action) && typeof body.id === "string") {
+        mutateDemoQueue(body.action, body.id);
+      } else {
+        return json({ error: "Unsupported queue action." }, 400);
+      }
+      return json({ queue: getDemoQueue() });
+    }
 
     if (body.action === "reorder") {
       if (!Array.isArray(body.ids) || !body.ids.every((id: unknown) => typeof id === "string")) {

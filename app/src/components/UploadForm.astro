@@ -7,6 +7,7 @@
 //   (dispatched by the polling script in index.astro)
 
 import { YT_CATEGORIES } from "../lib/uploader.ts";
+import { DEMO_MODE } from "../lib/demo.ts";
 ---
 
 <main class="panel-right" id="panelRight">
@@ -319,7 +320,7 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
 
     <!-- Submit -->
     <div class="submit-area">
-      <button class="btn btn-primary" id="submitBtn" type="button">
+      <button class="btn btn-primary" id="submitBtn" type="button" data-demo-mode={DEMO_MODE ? "true" : "false"}>
         <svg
           width="16"
           height="16"
@@ -334,7 +335,7 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
           <line x1="12" y1="12" x2="12" y2="21"></line>
           <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
         </svg>
-        Upload to YouTube
+        {DEMO_MODE ? "Demo mode — upload disabled" : "Upload to YouTube"}
       </button>
       <button class="btn btn-secondary" id="clearBtn" type="button"
         >Clear form</button
@@ -384,6 +385,7 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
   const formFileName = document.getElementById("formFileName")!;
   const statusBar = document.getElementById("statusBar")!;
   const submitBtn = document.getElementById("submitBtn") as HTMLButtonElement;
+  const demoMode = submitBtn.dataset.demoMode === "true";
   const clearBtn = document.getElementById("clearBtn")!;
   const titleInput = document.getElementById("title") as HTMLInputElement;
   const titleCount = document.getElementById("titleCount")!;
@@ -616,7 +618,9 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
       showStatus("Network error - check server logs.", "error");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Upload to YouTube`;
+      submitBtn.innerHTML = demoMode
+        ? "Demo mode — upload disabled"
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Upload to YouTube`;
       window.dispatchEvent(new CustomEvent("refresh-files"));
     }
   });

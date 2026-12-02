@@ -77,6 +77,16 @@ If DuckDNS is unavailable, or you wish to use another service, here are other fr
 
 ### 2. Docker Setup
 
+#### Safe demo mode
+
+To explore the uploader interface without Google credentials or YouTube requests, enable demo mode in the local `docker-compose.yml` setup:
+
+```bash
+DEMO_MODE=true docker compose up --build -d
+```
+
+Then open `http://localhost:4321`. Demo mode shows sample videos, metadata, and a sample queue. Reorder, pause, resume, and cancel work on the in-memory sample queue, which resets when the server restarts. Setup authentication and YouTube uploads remain disabled. Turn demo mode off by restarting with `DEMO_MODE=false` (or without the variable).
+
 #### Download and start the container
 
 Open a terminal where Docker Engine and Compose are present (for Windows, WSL integration is ideal) and run:
@@ -287,6 +297,7 @@ docker run -p 4321:4321 \
 | `AUTH_DIR`   | No       | `/auth`              | Path to the auth volume inside the container                                                                                                                                                                                                                                                             |
 | `DATA_DIR`   | No       | `/data`              | Path to the data volume inside the container                                                                                                                                                                                                                                                             |
 | `VIDEOS_DIR` | No       | `/videos`            | Path to the videos volume inside the container                                                                                                                                                                                                                                                           |
+| `DEMO_MODE`  | No       | `false`              | Enables sample data and an in-memory test queue; blocks authentication and YouTube uploads. |
 | `PUBLIC_URL` | No       | _(set via setup UI)_ | The externally reachable base URL of this instance. Use `http://localhost:4321` for same-machine local use, or `http://myuploader.duckdns.org:4321` for NAS/remote use. If set, it skips the server address step in the setup wizard. Do not use bare IP addresses - Google OAuth does not accept them. |
 
 ### Sidecar Metadata (`.meta.json`)

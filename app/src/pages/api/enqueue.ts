@@ -16,6 +16,7 @@ import {
   type AudienceType,
 } from "../../lib/queue.ts";
 import { validateEntry } from "../../lib/uploader.ts";
+import { DEMO_MODE, getDemoHistory, getDemoQueue } from "../../lib/demo.ts";
 
 const json = (body: object, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -24,11 +25,13 @@ const json = (body: object, status = 200) =>
   });
 
 export const GET: APIRoute = async () => {
+  if (DEMO_MODE) return json({ queue: getDemoQueue(), history: getDemoHistory() });
   const [queue, history] = await Promise.all([getQueue(), getHistory()]);
   return json({ queue, history });
 };
 
 export const POST: APIRoute = async ({ request }) => {
+  if (DEMO_MODE) return json({ error: "Uploads are disabled in demo mode." }, 403);
   let thumbnailPath: string | null = null;
   let captionPath: string | null = null;
 

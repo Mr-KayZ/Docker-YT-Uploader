@@ -19,4 +19,6 @@ services:
       - AUTH_DIR=/auth
       - DATA_DIR=/data
       - VIDEOS_DIR=/videos
+      # Safe UI testing without Google credentials or YouTube uploads.
+      - DEMO_MODE=${DEMO_MODE:-true}
     restart: unless-stopped

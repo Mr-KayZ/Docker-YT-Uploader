@@ -4,6 +4,7 @@
 import type { APIRoute } from "astro";
 import { getQueue } from "../../lib/queue.ts";
 import { getQuotaStatus } from "../../lib/quota.ts";
+import { DEMO_MODE } from "../../lib/demo.ts";
 
 const json = (body: object, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -12,6 +13,7 @@ const json = (body: object, status = 200) =>
   });
 
 export const GET: APIRoute = async () => {
+  if (DEMO_MODE) return json({ active: false, quota: getQuotaStatus() });
   const queue = await getQueue();
   const uploading = queue.find((e) => e.status === "uploading") ?? null;
   const quota = getQuotaStatus();

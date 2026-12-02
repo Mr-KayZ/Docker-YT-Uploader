@@ -10,13 +10,18 @@ import UploadForm from "../components/UploadForm.astro";
 
 import { initWatcher } from "../lib/watcher.ts";
 import { startScheduler } from "../lib/scheduler.ts";
+import { DEMO_MODE } from "../lib/demo.ts";
 
-initWatcher();
-startScheduler();
+if (!DEMO_MODE) {
+  initWatcher();
+  startScheduler();
+}
 ---
 
 <AppLayout title="Docker-YT-Uploader">
   <Header />
+
+  {DEMO_MODE && <div class="demo-banner" role="status">Demo mode — sample data only. YouTube authentication and uploads are disabled.</div>}
 
   <div class="workspace">
     <FilePanel />
@@ -117,6 +122,17 @@ startScheduler();
   >
   </div>
 </AppLayout>
+
+<style>
+  .demo-banner {
+    padding: 0.7rem 1rem;
+    background: #fff7d6;
+    border-bottom: 1px solid #f0d879;
+    color: #664d03;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+</style>
 
 <style>
   /* Right pane wrapper - fills the remaining space, clips its children */

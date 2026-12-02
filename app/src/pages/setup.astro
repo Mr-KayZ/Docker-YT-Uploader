@@ -1,6 +1,7 @@
 ---
 // app/src/pages/setup.astro
 import AppLayout from "../layouts/AppLayout.astro";
+import { DEMO_MODE } from "../lib/demo.ts";
 import { hasPublicUrl, tryGetPublicUrl } from "../lib/config.ts";
 import {
   hasClientSecret,
@@ -18,7 +19,7 @@ const publicUrlSet = await hasPublicUrl();
 const currentPublicUrl = await tryGetPublicUrl();
 
 let channelName: string | null = null;
-if (clientSecretExists && tokensExist) {
+if (!DEMO_MODE && clientSecretExists && tokensExist) {
   try {
     const { google } = await import("googleapis");
     const client = await getAuthenticatedClient();
@@ -32,7 +33,7 @@ if (clientSecretExists && tokensExist) {
 
 if (Astro.request.method === "GET") {
   const code = new URL(Astro.request.url).searchParams.get("code");
-  if (code) {
+  if (code && !DEMO_MODE) {
     const client = await createOAuthClient();
     const { tokens } = await client.getToken(code);
     await saveTokens(tokens);
@@ -41,7 +42,9 @@ if (Astro.request.method === "GET") {
 }
 
 let uploadError: string | null = null;
-if (Astro.request.method === "POST") {
+if (Astro.request.method === "POST" && DEMO_MODE) {
+  uploadError = "Setup and YouTube authentication are disabled in demo mode.";
+} else if (Astro.request.method === "POST") {
   try {
     const data = await Astro.request.formData();
     const file = data.get("clientSecret") as File | null;
@@ -54,7 +57,7 @@ if (Astro.request.method === "POST") {
 }
 
 let authUrl: string | null = null;
-if (clientSecretExists) {
+if (clientSecretExists && !DEMO_MODE) {
   try {
     const client = await createOAuthClient();
     authUrl = client.generateAuthUrl({
