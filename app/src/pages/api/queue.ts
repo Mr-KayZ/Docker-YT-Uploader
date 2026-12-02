@@ -13,7 +13,8 @@ const json = (body: object, status = 200) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-export const GET: APIRoute = async () => json({ queue: DEMO_MODE ? getDemoQueue() : await getQueue() });
+export const GET: APIRoute = async () =>
+  json({ queue: DEMO_MODE ? getDemoQueue() : await getQueue() });
 
 export const POST: APIRoute = async ({ request }) => {
   try {

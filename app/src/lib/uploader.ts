@@ -43,6 +43,22 @@ const MAX_FILE_BYTES = 128 * 1024 * 1024 * 1024; // 128 GB
 // 4 MB chunks = ~every few seconds on a fast LAN, not spammy on disk.
 const PROGRESS_WRITE_INTERVAL_BYTES = 4 * 1024 * 1024;
 
+export async function assignVideoToPlaylist(
+  youtube: any,
+  videoId: string,
+  playlistId: string,
+): Promise<void> {
+  await youtube.playlistItems.insert({
+    part: ["snippet"],
+    requestBody: {
+      snippet: {
+        playlistId,
+        resourceId: { kind: "youtube#video", videoId },
+      },
+    },
+  });
+}
+
 // Returns an error string if the entry is invalid, null if valid.
 export function validateEntry(entry: QueueEntry): string | null {
   if (!entry.title.trim()) return "Title is required.";
@@ -252,6 +268,16 @@ export async function uploadEntry(entry: QueueEntry): Promise<void> {
     );
 
     console.log(`[uploader] Upload complete: https://youtu.be/${videoId}`);
+
+    // Add the uploaded video to the selected playlist after YouTube assigns its ID.
+    if (entry.playlistId) {
+      try {
+        await assignVideoToPlaylist(youtube, videoId, entry.playlistId);
+        console.log(`[uploader] Added ${videoId} to playlist ${entry.playlistId}`);
+      } catch (err) {
+        console.warn("[uploader] Playlist assignment failed (non-fatal):", err);
+      }
+    }
 
     // Thumbnail upload - non-fatal
     if (entry.thumbnailPath && existsSync(entry.thumbnailPath)) {
