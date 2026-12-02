@@ -301,6 +301,7 @@ All fields are optional - any omitted field leaves the corresponding form field 
   "description": "A full description for YouTube.\nNewlines are supported.",
   "tags": ["gaming", "tutorial", "walkthrough"],
   "privacy": "public",
+  "playlistId": "PLxxxxxxxxxxxxxxxx",
   "categoryId": "20",
   "language": "en",
   "audience": "general"
@@ -313,6 +314,7 @@ All fields are optional - any omitted field leaves the corresponding form field 
 | `description` | `string`   | Any text, max 5000 characters                                               |
 | `tags`        | `string[]` | Array of strings, 500 characters total across all tags                      |
 | `privacy`     | `string`   | `"public"`, `"private"`, `"unlisted"`                                       |
+| `playlistId`  | `string`   | Optional YouTube playlist ID; the video is added after upload                |
 | `categoryId`  | `string`   | YouTube numeric category ID (e.g. `"20"` = Gaming, `"22"` = People & Blogs) |
 | `language`    | `string`   | BCP-47 code (e.g. `"en"`, `"fr"`, `"ja"`)                                   |
 | `audience`    | `string`   | `"general"`, `"kids"`, `"age_restricted"`                                   |

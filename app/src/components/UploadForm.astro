@@ -110,6 +110,16 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
       </div>
 
       <div class="field">
+        <label for="playlistId">Playlist</label>
+        <select id="playlistId" name="playlistId">
+          <option value="">No playlist</option>
+        </select>
+        <p class="field-hint">
+          Add this video to one of your channel playlists after upload.
+        </p>
+      </div>
+
+      <div class="field">
         <label>Audience</label>
         <div class="radio-group">
           <div class="radio-btn">
@@ -422,6 +432,31 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
     uploadForm.style.display = "block";
     hideStatus();
 
+    const playlistSelect = document.getElementById(
+      "playlistId",
+    ) as HTMLSelectElement;
+    if (playlistSelect.options.length === 1) {
+      try {
+        const response = await fetch("/api/playlists");
+        const data = await response.json();
+        if (response.ok) {
+          for (const playlist of data.playlists as Array<{
+            id: string;
+            title: string;
+          }>) {
+            const option = document.createElement("option");
+            option.value = playlist.id;
+            option.textContent = playlist.title;
+            playlistSelect.append(option);
+          }
+        } else {
+          showStatus(data.error ?? "Could not load playlists.", "error");
+        }
+      } catch {
+        showStatus("Could not load playlists. Check the server connection.", "error");
+      }
+    }
+
     const baseName = name.replace(/\.[^/.]+$/, "");
 
     if (hasMeta) {
@@ -441,6 +476,10 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
         if (meta.categoryId)
           (document.getElementById("categoryId") as HTMLSelectElement).value =
             meta.categoryId;
+
+        if (meta.playlistId)
+          (document.getElementById("playlistId") as HTMLSelectElement).value =
+            meta.playlistId;
 
         if (meta.language)
           (document.getElementById("language") as HTMLSelectElement).value =
@@ -561,6 +600,10 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
       (document.getElementById("categoryId") as HTMLSelectElement).value,
     );
     form.append(
+      "playlistId",
+      (document.getElementById("playlistId") as HTMLSelectElement).value,
+    );
+    form.append(
       "language",
       (document.getElementById("language") as HTMLSelectElement).value,
     );
@@ -626,6 +669,7 @@ import { YT_CATEGORIES } from "../lib/uploader.ts";
     titleInput.value = "";
     descInput.value = "";
     (document.getElementById("tags") as HTMLInputElement).value = "";
+    (document.getElementById("playlistId") as HTMLSelectElement).value = "";
     thumbFile = capFile = null;
     titleCount.textContent = "0";
     descCount.textContent = "0";

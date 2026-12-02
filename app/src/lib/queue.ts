@@ -25,6 +25,7 @@ export interface QueueEntry {
   description: string;
   tags: string[];
   categoryId: string;
+  playlistId?: string | null;
   privacyStatus: PrivacyStatus;
   publishAt: string | null;
   audience: AudienceType;

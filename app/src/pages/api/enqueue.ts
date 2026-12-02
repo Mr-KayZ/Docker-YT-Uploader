@@ -48,6 +48,7 @@ export const POST: APIRoute = async ({ request }) => {
     const description = (form.get("description") as string) ?? "";
     const tagsRaw = (form.get("tags") as string) ?? "";
     const categoryId = (form.get("categoryId") as string) ?? "22";
+    const playlistId = (form.get("playlistId") as string) || null;
     const privacyStatus = ((form.get("privacyStatus") as string) ??
       "private") as PrivacyStatus;
     const publishAt = (form.get("publishAt") as string) || null;
@@ -75,6 +76,7 @@ export const POST: APIRoute = async ({ request }) => {
       description,
       tags,
       categoryId,
+      playlistId,
       privacyStatus,
       publishAt,
       audience,
