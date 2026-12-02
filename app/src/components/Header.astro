@@ -42,6 +42,27 @@
     <div class="header-icon-group">
       <button
         type="button"
+        id="queue-button"
+        class="icon-button header-control tooltip-trigger"
+        aria-label="Upload queue"
+        aria-controls="queue-popover"
+        aria-expanded="false"
+        aria-haspopup="dialog"
+      >
+        <span aria-hidden="true">📋</span>
+        <span id="queue-badge" class="icon-badge" hidden>0</span>
+        <span class="tooltip-text" role="tooltip">Upload queue</span>
+      </button>
+      <div id="queue-popover" class="queue-popover" role="dialog" aria-label="Upload queue" hidden>
+        <div class="queue-popover__header"><strong>Upload queue</strong></div>
+        <div id="queue-list" class="queue-popover__list">
+          <p class="queue-empty">No pending uploads.</p>
+        </div>
+      </div>
+    </div>
+    <div class="header-icon-group">
+      <button
+        type="button"
         id="notifications-button"
         class="icon-button header-control tooltip-trigger"
         aria-label="Notifications"
@@ -219,6 +240,33 @@
     box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
   }
 
+  .queue-popover {
+    position: absolute;
+    top: calc(100% + 0.75rem);
+    right: 0;
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: 28rem;
+    overflow: auto;
+    z-index: 90;
+    border-radius: 0.9rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  }
+
+  .queue-popover__header { padding: 0.9rem 1rem; border-bottom: 1px solid #eef0f3; color: #111827; background: #fafafa; }
+  .queue-popover__list { display: flex; flex-direction: column; }
+  :global(.queue-empty) { padding: 1rem; color: #6b7280; }
+  :global(.queue-item) { padding: 0.8rem 1rem; border-bottom: 1px solid #f1f5f9; }
+  :global(.queue-item__top), :global(.queue-item__actions) { display: flex; align-items: center; gap: 0.4rem; }
+  :global(.queue-item__top) { justify-content: space-between; }
+  :global(.queue-item__name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #1f2937; }
+  :global(.queue-item__meta) { margin-top: 0.25rem; color: #6b7280; font-size: 0.78rem; }
+  :global(.queue-item__actions) { margin-top: 0.55rem; }
+  :global(.queue-item__actions button) { border: 1px solid #d1d5db; border-radius: 0.4rem; background: white; padding: 0.25rem 0.5rem; color: #374151; cursor: pointer; }
+  :global(.queue-item__actions button:hover) { background: #f3f4f6; }
+  :global(.queue-item__actions .queue-cancel) { color: #b91c1c; }
+
   .notifications-popover__header {
     padding: 0.9rem 1rem 0.75rem;
     border-bottom: 1px solid #eef0f3;
@@ -279,6 +327,26 @@
 </style>
 
 <script>
+  const queueButton = document.getElementById("queue-button");
+  const queuePopover = document.getElementById("queue-popover");
+  if (queueButton && queuePopover) {
+    const closeQueue = () => {
+      queueButton.setAttribute("aria-expanded", "false");
+      queuePopover.hidden = true;
+    };
+    queueButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const open = queueButton.getAttribute("aria-expanded") === "true";
+      queueButton.setAttribute("aria-expanded", String(!open));
+      queuePopover.hidden = open;
+    });
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (target instanceof Node && !queuePopover.hidden && !queuePopover.contains(target) && !queueButton.contains(target)) closeQueue();
+    });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeQueue(); });
+  }
+
   const notificationsButton = document.getElementById("notifications-button");
   const notificationsPopover = document.getElementById("notifications-popover");
 

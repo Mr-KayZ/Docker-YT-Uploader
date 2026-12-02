@@ -77,6 +77,16 @@ If DuckDNS is unavailable, or you wish to use another service, here are other fr
 
 ### 2. Docker Setup
 
+#### Safe demo mode
+
+To explore the uploader interface without Google credentials or YouTube requests, enable demo mode in the local `docker-compose.yml` setup:
+
+```bash
+DEMO_MODE=true docker compose up --build -d
+```
+
+Then open `http://localhost:4321`. Demo mode shows sample videos, metadata, and a sample queue. Reorder, pause, resume, and cancel work on the in-memory sample queue, which resets when the server restarts. Setup authentication and YouTube uploads remain disabled. Turn demo mode off by restarting with `DEMO_MODE=false` (or without the variable).
+
 #### Download and start the container
 
 Open a terminal where Docker Engine and Compose are present (for Windows, WSL integration is ideal) and run:
@@ -287,6 +297,7 @@ docker run -p 4321:4321 \
 | `AUTH_DIR`   | No       | `/auth`              | Path to the auth volume inside the container                                                                                                                                                                                                                                                             |
 | `DATA_DIR`   | No       | `/data`              | Path to the data volume inside the container                                                                                                                                                                                                                                                             |
 | `VIDEOS_DIR` | No       | `/videos`            | Path to the videos volume inside the container                                                                                                                                                                                                                                                           |
+| `DEMO_MODE`  | No       | `false`              | Enables sample data and an in-memory test queue; blocks authentication and YouTube uploads. |
 | `PUBLIC_URL` | No       | _(set via setup UI)_ | The externally reachable base URL of this instance. Use `http://localhost:4321` for same-machine local use, or `http://myuploader.duckdns.org:4321` for NAS/remote use. If set, it skips the server address step in the setup wizard. Do not use bare IP addresses - Google OAuth does not accept them. |
 
 ### Sidecar Metadata (`.meta.json`)
@@ -324,6 +335,12 @@ Files with a recognised sidecar are marked with a **META** badge in the file pan
 ## Known Constraints
 
 The YouTube Data API v3 has a default quota of **10,000 units per day**. Each video upload costs **1,600 units**, which works out to a maximum of **~6 uploads per day** on the default allocation. If this becomes a bottleneck, a quota increase can be requested through the [Google Cloud Console](https://console.cloud.google.com/).
+
+## Queue Management
+
+Use the clipboard button in the header to manage pending uploads. Reorder entries with the up/down controls, pause and resume uploads that have not started, or cancel them. Cancelled entries are retained in history and shown with a cancelled status. Scheduled uploads keep their scheduled time when reordered.
+
+Uploads already in progress cannot be paused or cancelled. Queue and history data remain in the `/data` volume across container restarts.
 
 ---
 
@@ -376,6 +393,5 @@ These are outstanding structural and UX improvements that don't map to a specifi
 - **Have a settings page** - Allows changing of ports, updating of app (if possible), etc. - Look into serving TLS certification as well from the container
 - **Introduce hardening** - Look into making it more secure for multi-user or production-ready environments
 - **Auto-refresh uploader page** - Once uploaded, the configuration page should refresh to Done page.
-- **Failed badge bug** - The failed badge continously displays even after failure to upload and requeued. The failed badge should disappear and replaced with a queue badge instead.
+- ~~Failed badge bug after requeue~~ - Active queue status now takes precedence over older history for the same file.
 - **Queued videos** - When queued, the video details section disappear. I probably should make the page still stay present and have a popover stating (Processing upload) with the background for the settings greyed out.
-- **Cancelled tag** - When implementing queue management, have a cancelled tag as well.
