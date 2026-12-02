@@ -457,6 +457,12 @@ startScheduler();
 </style>
 
 <script>
+  import {
+    getFileStatusMap,
+    getPendingQueueEntries,
+    getVisibleQueueEntries,
+  } from "../lib/queueView.ts";
+
   // File list polling + selection bridge
   //-----------------------------------------------------------------------------------------------
 
@@ -611,21 +617,7 @@ startScheduler();
         }[];
       };
 
-      // Build a map of fileName -> { status, youtubeVideoId }
-      const queueMap = new Map<
-        string,
-        { status: string; videoId: string | null }
-      >();
-      for (const e of queue)
-        queueMap.set(e.fileName, {
-          status: e.status,
-          videoId: e.youtubeVideoId ?? null,
-        });
-      for (const e of history)
-        queueMap.set(e.fileName, {
-          status: e.status,
-          videoId: e.youtubeVideoId ?? null,
-        });
+      const queueMap = getFileStatusMap(queue as any, history as any);
 
       fileCount.textContent = String(files.length);
 
@@ -703,6 +695,91 @@ startScheduler();
   window.addEventListener("refresh-files", () => refreshFileList());
   refreshFileList();
   setInterval(refreshFileList, 5000);
+
+  // Persistent queue controls
+  //-----------------------------------------------------------------------------------------------
+  const queueButton = document.getElementById("queue-button");
+  const queueBadge = document.getElementById("queue-badge");
+  const queueList = document.getElementById("queue-list");
+  let currentQueue: any[] = [];
+
+  function renderQueue(entries: any[]) {
+    currentQueue = entries;
+    const pending = getPendingQueueEntries(entries);
+    const badgeCount = pending.length;
+    if (queueBadge) {
+      queueBadge.textContent = String(Math.min(badgeCount, 99));
+      queueBadge.hidden = badgeCount === 0;
+    }
+    if (!queueList) return;
+    const shown = getVisibleQueueEntries(entries);
+    if (!shown.length) {
+      queueList.innerHTML = '<p class="queue-empty">No pending uploads.</p>';
+      return;
+    }
+    queueList.innerHTML = shown.map((entry) => {
+      const isPending = entry.status === "queued" || entry.status === "paused";
+      const index = pending.findIndex((item) => item.id === entry.id);
+      const schedule = entry.scheduledUploadAt ? ` · scheduled ${escapeHtml(formatNotificationTime(entry.scheduledUploadAt))}` : "";
+      const controls = isPending ? `
+        <div class="queue-item__actions">
+          <button type="button" data-queue-action="up" data-id="${escapeHtml(entry.id)}" aria-label="Move ${escapeHtml(entry.title || entry.fileName)} up" ${index === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" data-queue-action="down" data-id="${escapeHtml(entry.id)}" aria-label="Move ${escapeHtml(entry.title || entry.fileName)} down" ${index === pending.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" data-queue-action="${entry.status === "paused" ? "resume" : "pause"}" data-id="${escapeHtml(entry.id)}">${entry.status === "paused" ? "Resume" : "Pause"}</button>
+          <button type="button" class="queue-cancel" data-queue-action="cancel" data-id="${escapeHtml(entry.id)}">Cancel</button>
+        </div>` : "";
+      return `<article class="queue-item">
+        <div class="queue-item__top"><span class="queue-item__name" title="${escapeHtml(entry.title || entry.fileName)}">${escapeHtml(entry.title || entry.fileName)}</span><span class="badge badge-${escapeHtml(entry.status)}">${escapeHtml(entry.status)}</span></div>
+        <div class="queue-item__meta">${escapeHtml(entry.fileName)}${schedule}</div>${controls}
+      </article>`;
+    }).join("");
+  }
+
+  async function refreshQueue() {
+    try {
+      const response = await fetch("/api/queue", { cache: "no-store" });
+      if (!response.ok) return;
+      renderQueue((await response.json()).queue ?? []);
+    } catch { /* next poll will retry */ }
+  }
+
+  async function queueAction(action: string, id?: string) {
+    if (!queueList) return;
+    queueList.querySelectorAll<HTMLButtonElement>("button").forEach((button) => button.disabled = true);
+    try {
+      let body: Record<string, unknown>;
+      if (action === "up" || action === "down") {
+        const pending = getPendingQueueEntries(currentQueue);
+        const index = pending.findIndex((entry) => entry.id === id);
+        const target = index + (action === "up" ? -1 : 1);
+        if (index < 0 || target < 0 || target >= pending.length) return;
+        [pending[index], pending[target]] = [pending[target], pending[index]];
+        body = { action: "reorder", ids: pending.map((entry) => entry.id) };
+      } else {
+        body = { action, id };
+      }
+      const response = await fetch("/api/queue", {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Queue update failed.");
+      renderQueue(data.queue ?? []);
+      refreshFileList();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Queue update failed.");
+      refreshQueue();
+    }
+  }
+
+  queueList?.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>("button[data-queue-action]");
+    if (button) queueAction(button.dataset.queueAction!, button.dataset.id);
+  });
+  refreshQueue();
+  setInterval(refreshQueue, 5000);
 
   // Progress card polling
   //-----------------------------------------------------------------------------------------------
