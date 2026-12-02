@@ -13,7 +13,7 @@ import http from "node:http";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { getAuthenticatedClient } from "./auth.ts";
-import { type QueueEntry, updateQueueEntry, moveToHistory } from "./queue.ts";
+import { type QueueEntry, claimQueueEntry, updateQueueEntry, moveToHistory } from "./queue.ts";
 import { recordUpload } from "./quota.ts";
 import { addNotification } from "./notifications.ts";
 
@@ -190,6 +190,16 @@ async function streamFileToSession(
 
 // Uploads a single queue entry to YouTube using a resumable session.
 export async function uploadEntry(entry: QueueEntry): Promise<void> {
+  // Claim even invalid entries so a concurrent pause/cancel cannot race the
+  // failure transition. Validation below records the actionable error.
+  let fileSize = 0;
+  try {
+    fileSize = statSync(entry.filePath).size;
+  } catch {
+    // validateEntry will move a missing file into failed history after claim.
+  }
+  if (!(await claimQueueEntry(entry.id, fileSize))) return;
+
   const validationError = validateEntry(entry);
   if (validationError) {
     await moveToHistory({
@@ -200,15 +210,6 @@ export async function uploadEntry(entry: QueueEntry): Promise<void> {
     });
     return;
   }
-
-  const fileSize = statSync(entry.filePath).size;
-
-  await updateQueueEntry(entry.id, {
-    status: "uploading",
-    uploadStartedAt: new Date().toISOString(),
-    bytesUploaded: 0,
-    totalBytes: fileSize,
-  });
 
   // Core upload logic
   try {

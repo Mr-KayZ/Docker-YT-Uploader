@@ -11,7 +11,7 @@ const HISTORY_PATH = path.join(DATA_DIR, "history.json");
 
 export type PrivacyStatus = "public" | "private" | "unlisted";
 export type AudienceType = "general" | "kids" | "age_restricted";
-export type UploadStatus = "queued" | "uploading" | "done" | "failed";
+export type UploadStatus = "queued" | "paused" | "uploading" | "done" | "failed" | "cancelled";
 
 export interface QueueEntry {
   id: string;
@@ -123,6 +123,69 @@ export function removeFromQueue(id: string): Promise<void> {
   return withLock(async () => {
     const q = await readQueue();
     await writeQueue(q.filter((e) => e.id !== id));
+  });
+}
+
+export function setQueueEntryPaused(id: string, paused: boolean): Promise<void> {
+  return withLock(async () => {
+    const q = await readQueue();
+    const entry = q.find((e) => e.id === id);
+    if (!entry) throw new Error(`Queue entry ${id} not found`);
+    if (entry.status !== (paused ? "queued" : "paused")) {
+      throw new Error(`Queue entry ${id} cannot be ${paused ? "paused" : "resumed"}`);
+    }
+    entry.status = paused ? "paused" : "queued";
+    await writeQueue(q);
+  });
+}
+
+export function reorderQueue(entryIds: string[]): Promise<void> {
+  return withLock(async () => {
+    const q = await readQueue();
+    const pending = q.filter((e) => e.status === "queued" || e.status === "paused");
+    const expected = new Set(pending.map((e) => e.id));
+    if (entryIds.length !== expected.size || new Set(entryIds).size !== entryIds.length || entryIds.some((id) => !expected.has(id))) {
+      throw new Error("Order must include every pending queue entry exactly once");
+    }
+    const byId = new Map(pending.map((e) => [e.id, e]));
+    let next = 0;
+    const ordered = q.map((entry) =>
+      entry.status === "queued" || entry.status === "paused" ? byId.get(entryIds[next++])! : entry,
+    );
+    await writeQueue(ordered);
+  });
+}
+
+export function cancelQueueEntry(id: string): Promise<void> {
+  return withLock(async () => {
+    const [q, h] = await Promise.all([readQueue(), readHistory()]);
+    const entry = q.find((e) => e.id === id);
+    if (!entry) throw new Error(`Queue entry ${id} not found`);
+    if (entry.status !== "queued" && entry.status !== "paused") {
+      throw new Error("Only pending uploads can be cancelled");
+    }
+    const cancelled: QueueEntry = {
+      ...entry,
+      status: "cancelled",
+      errorMessage: null,
+      uploadFinishedAt: new Date().toISOString(),
+    };
+    await writeHistory([cancelled, ...h]);
+    await writeQueue(q.filter((e) => e.id !== id));
+  });
+}
+
+export function claimQueueEntry(id: string, totalBytes: number): Promise<boolean> {
+  return withLock(async () => {
+    const q = await readQueue();
+    const entry = q.find((e) => e.id === id);
+    if (!entry || entry.status !== "queued") return false;
+    entry.status = "uploading";
+    entry.uploadStartedAt = new Date().toISOString();
+    entry.bytesUploaded = 0;
+    entry.totalBytes = totalBytes;
+    await writeQueue(q);
+    return true;
   });
 }
 

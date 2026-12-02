@@ -5,6 +5,7 @@
 import { ensureDataDir, getQueue } from "./queue.ts";
 import { ensureAuthDir } from "./auth.ts";
 import { uploadEntry } from "./uploader.ts";
+import { DEMO_MODE } from "./demo.ts";
 
 const POLL_INTERVAL_MS = 60_000;
 const MAX_CONCURRENT = 2; // max simultaneous uploads
@@ -16,7 +17,13 @@ let intervalHandle: ReturnType<typeof setInterval> | null = null;
 // re-dispatch them before their status has been persisted to queue.json.
 const inFlight = new Set<string>();
 
-export async function startScheduler(): Promise<void> {
+export async function startScheduler(
+  dispatch: typeof uploadEntry = uploadEntry,
+): Promise<void> {
+  if (DEMO_MODE) {
+    console.log("[scheduler] Demo mode enabled - uploads are disabled.");
+    return;
+  }
   if (schedulerStarted) return;
   schedulerStarted = true;
 
@@ -52,7 +59,7 @@ export async function startScheduler(): Promise<void> {
 
         inFlight.add(entry.id);
 
-        uploadEntry(entry)
+        dispatch(entry)
           .catch((err) =>
             console.error(
               `[scheduler] uploadEntry threw for ${entry.fileName}:`,
